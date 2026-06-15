@@ -1,0 +1,28 @@
+# This is a Declarative Automation Bundle definition for Coca Cola Stock - Live and Updated.
+# The Databricks extension requires databricks.yml configuration file.
+# See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+
+bundle:
+  name: Coca Cola Stock - Live and Updated
+
+resources:
+  jobs:
+    coca_cola_analysis_job:
+      name: coca_cola_analysis_job
+      tasks:
+        - task_key: run_analysis_notebook
+          notebook_task:
+            notebook_path: ./coca_cola_stock_analysis.ipynb
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-4650cca9-5f73.cloud.databricks.com
+
+  ## Optionally, there could be 'staging' or 'prod' targets here.
+  #
+  # prod:
+  #   workspace:
+  #     host: https://dbc-4650cca9-5f73.cloud.databricks.com
