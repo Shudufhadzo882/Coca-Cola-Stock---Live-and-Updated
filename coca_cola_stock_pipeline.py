@@ -13,6 +13,7 @@ def raw_stock_history():
         .option("header", "true")
         .option("inferSchema", "true")
         .load(history_path)
+        .withColumnRenamed("Adj Close", "Adj_Close")
     )
 
 @dlt.table(
@@ -40,7 +41,7 @@ def cleaned_stock_history():
         .withColumn("High", col("High").cast("double"))
         .withColumn("Low", col("Low").cast("double"))
         .withColumn("Close", col("Close").cast("double"))
-        .withColumn("Adj Close", col("Adj Close").cast("double"))
+        .withColumn("Adj_Close", col("Adj_Close").cast("double"))
         .withColumn("Volume", col("Volume").cast("long"))
         .filter(col("Date").isNotNull())
     )
@@ -60,10 +61,10 @@ def stock_metrics():
     
     # Calculate daily returns, rolling MAs, and rolling volatility
     df_metrics = (
-        df.withColumn("Prev_Adj_Close", lag("Adj Close", 1).over(window_spec))
-        .withColumn("Daily_Return", (col("Adj Close") - col("Prev_Adj_Close")) / col("Prev_Adj_Close"))
-        .withColumn("SMA_50", avg("Adj Close").over(window_50))
-        .withColumn("SMA_200", avg("Adj Close").over(window_200))
+        df.withColumn("Prev_Adj_Close", lag("Adj_Close", 1).over(window_spec))
+        .withColumn("Daily_Return", (col("Adj_Close") - col("Prev_Adj_Close")) / col("Prev_Adj_Close"))
+        .withColumn("SMA_50", avg("Adj_Close").over(window_50))
+        .withColumn("SMA_200", avg("Adj_Close").over(window_200))
         .withColumn("Rolling_Volatility_21d", stddev("Daily_Return").over(window_21))
         .drop("Prev_Adj_Close")
     )

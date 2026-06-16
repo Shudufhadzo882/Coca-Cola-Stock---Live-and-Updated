@@ -1,0 +1,562 @@
+{
+  "datasets": [
+    {
+      "name": "stock_metrics_ds",
+      "displayName": "Stock Metrics",
+      "queryLines": [
+        "SELECT Date, Open, High, Low, Close, Adj_Close, Volume, Daily_Return, SMA_50, SMA_200, Rolling_Volatility_21d FROM workspace.dev_coca_cola.stock_metrics ORDER BY Date ASC"
+      ]
+    },
+    {
+      "name": "latest_price_ds",
+      "displayName": "Latest Price",
+      "queryLines": [
+        "SELECT Adj_Close AS Latest_Adj_Close, Date AS Latest_Date, Daily_Return AS Latest_Daily_Return, Volume AS Latest_Volume, SMA_50 AS Latest_SMA_50, SMA_200 AS Latest_SMA_200, Rolling_Volatility_21d AS Latest_Volatility FROM workspace.dev_coca_cola.stock_metrics ORDER BY Date DESC LIMIT 1"
+      ]
+    },
+    {
+      "name": "summary_stats_ds",
+      "displayName": "Summary Statistics",
+      "queryLines": [
+        "SELECT ROUND(MIN(Adj_Close), 2) AS Min_Price, ROUND(MAX(Adj_Close), 2) AS Max_Price, ROUND(AVG(Adj_Close), 2) AS Avg_Price, ROUND(AVG(Daily_Return) * 100, 4) AS Avg_Daily_Return_Pct, ROUND(AVG(Rolling_Volatility_21d) * 100, 4) AS Avg_Volatility_Pct, ROUND(SUM(Volume) / 1e9, 2) AS Total_Volume_Billions, COUNT(*) AS Total_Trading_Days, MIN(Date) AS Start_Date, MAX(Date) AS End_Date FROM workspace.dev_coca_cola.stock_metrics"
+      ]
+    },
+    {
+      "name": "monthly_performance_ds",
+      "displayName": "Monthly Performance",
+      "queryLines": [
+        "SELECT DATE_TRUNC('month', Date) AS Month, ROUND(AVG(Adj_Close), 2) AS Avg_Close, ROUND(SUM(Volume) / 1e6, 2) AS Volume_Millions, ROUND(AVG(Daily_Return) * 100, 4) AS Avg_Return_Pct, ROUND(MAX(High) - MIN(Low), 2) AS Price_Range FROM workspace.dev_coca_cola.stock_metrics GROUP BY DATE_TRUNC('month', Date) ORDER BY Month ASC"
+      ]
+    },
+    {
+      "name": "yearly_performance_ds",
+      "displayName": "Yearly Performance",
+      "queryLines": [
+        "SELECT YEAR(Date) AS Year, ROUND(MIN(Adj_Close), 2) AS Year_Low, ROUND(MAX(Adj_Close), 2) AS Year_High, ROUND(AVG(Adj_Close), 2) AS Avg_Price, ROUND(SUM(Volume) / 1e9, 2) AS Volume_Billions, ROUND(AVG(Daily_Return) * 100, 4) AS Avg_Daily_Return_Pct, ROUND(AVG(Rolling_Volatility_21d) * 100, 4) AS Avg_Volatility_Pct, COUNT(*) AS Trading_Days FROM workspace.dev_coca_cola.stock_metrics GROUP BY YEAR(Date) ORDER BY Year ASC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "coca_cola_stock_analytics",
+      "displayName": "Coca-Cola Stock Analytics Dashboard",
+      "layout": [
+        {
+          "widget": {
+            "name": "title_widget",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Coca-Cola (KO) Stock Analytics Dashboard\n",
+                "\n",
+                "**Live & Updated** - Powered by Databricks DLT Pipeline"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_latest_price",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_price_ds",
+                  "fields": [
+                    {
+                      "name": "Latest_Adj_Close",
+                      "expression": "`Latest_Adj_Close`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "Latest_Adj_Close",
+                  "displayName": "Latest Adjusted Close Price ($)",
+                  "aggregation": "MAX"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Latest Adj Close Price ($)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_latest_volume",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_price_ds",
+                  "fields": [
+                    {
+                      "name": "Latest_Volume",
+                      "expression": "`Latest_Volume`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "Latest_Volume",
+                  "displayName": "Latest Trading Volume",
+                  "aggregation": "MAX"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Latest Trading Volume"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_days",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "summary_stats_ds",
+                  "fields": [
+                    {
+                      "name": "Total_Trading_Days",
+                      "expression": "`Total_Trading_Days`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "Total_Trading_Days",
+                  "displayName": "Total Trading Days",
+                  "aggregation": "MAX"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total Trading Days"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "line_chart_price_sma",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "stock_metrics_ds",
+                  "fields": [
+                    {
+                      "name": "Date",
+                      "expression": "`Date`"
+                    },
+                    {
+                      "name": "Adj_Close",
+                      "expression": "`Adj_Close`"
+                    },
+                    {
+                      "name": "SMA_50",
+                      "expression": "`SMA_50`"
+                    },
+                    {
+                      "name": "SMA_200",
+                      "expression": "`SMA_200`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Date",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Date"
+                },
+                "y": {
+                  "fieldName": "Adj_Close",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Price ($)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Stock Price & Moving Averages",
+                "showDescription": true,
+                "description": "Adjusted Close Price with 50-Day and 200-Day Simple Moving Averages"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_chart_volume",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "monthly_performance_ds",
+                  "fields": [
+                    {
+                      "name": "Month",
+                      "expression": "`Month`"
+                    },
+                    {
+                      "name": "Volume_Millions",
+                      "expression": "`Volume_Millions`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "fieldName": "Volume_Millions",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Volume (Millions)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Monthly Trading Volume",
+                "showDescription": true,
+                "description": "Aggregated monthly trading volume in millions of shares"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "line_chart_returns",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "monthly_performance_ds",
+                  "fields": [
+                    {
+                      "name": "Month",
+                      "expression": "`Month`"
+                    },
+                    {
+                      "name": "Avg_Return_Pct",
+                      "expression": "`Avg_Return_Pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "fieldName": "Avg_Return_Pct",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Avg Daily Return (%)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Monthly Average Daily Returns (%)",
+                "showDescription": true,
+                "description": "Average daily return percentage aggregated by month"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 7,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "table_yearly_performance",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "yearly_performance_ds",
+                  "fields": [
+                    {
+                      "name": "Year",
+                      "expression": "`Year`"
+                    },
+                    {
+                      "name": "Year_Low",
+                      "expression": "`Year_Low`"
+                    },
+                    {
+                      "name": "Year_High",
+                      "expression": "`Year_High`"
+                    },
+                    {
+                      "name": "Avg_Price",
+                      "expression": "`Avg_Price`"
+                    },
+                    {
+                      "name": "Volume_Billions",
+                      "expression": "`Volume_Billions`"
+                    },
+                    {
+                      "name": "Avg_Daily_Return_Pct",
+                      "expression": "`Avg_Daily_Return_Pct`"
+                    },
+                    {
+                      "name": "Avg_Volatility_Pct",
+                      "expression": "`Avg_Volatility_Pct`"
+                    },
+                    {
+                      "name": "Trading_Days",
+                      "expression": "`Trading_Days`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "Year",
+                    "displayName": "Year"
+                  },
+                  {
+                    "fieldName": "Year_Low",
+                    "displayName": "Year Low ($)"
+                  },
+                  {
+                    "fieldName": "Year_High",
+                    "displayName": "Year High ($)"
+                  },
+                  {
+                    "fieldName": "Avg_Price",
+                    "displayName": "Avg Price ($)"
+                  },
+                  {
+                    "fieldName": "Volume_Billions",
+                    "displayName": "Volume (B)"
+                  },
+                  {
+                    "fieldName": "Avg_Daily_Return_Pct",
+                    "displayName": "Avg Return (%)"
+                  },
+                  {
+                    "fieldName": "Avg_Volatility_Pct",
+                    "displayName": "Avg Volatility (%)"
+                  },
+                  {
+                    "fieldName": "Trading_Days",
+                    "displayName": "Trading Days"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Yearly Performance Summary",
+                "showDescription": true,
+                "description": "Historical annual performance metrics for Coca-Cola stock"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "table_summary_stats",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "summary_stats_ds",
+                  "fields": [
+                    {
+                      "name": "Min_Price",
+                      "expression": "`Min_Price`"
+                    },
+                    {
+                      "name": "Max_Price",
+                      "expression": "`Max_Price`"
+                    },
+                    {
+                      "name": "Avg_Price",
+                      "expression": "`Avg_Price`"
+                    },
+                    {
+                      "name": "Avg_Daily_Return_Pct",
+                      "expression": "`Avg_Daily_Return_Pct`"
+                    },
+                    {
+                      "name": "Avg_Volatility_Pct",
+                      "expression": "`Avg_Volatility_Pct`"
+                    },
+                    {
+                      "name": "Total_Volume_Billions",
+                      "expression": "`Total_Volume_Billions`"
+                    },
+                    {
+                      "name": "Start_Date",
+                      "expression": "`Start_Date`"
+                    },
+                    {
+                      "name": "End_Date",
+                      "expression": "`End_Date`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "Start_Date",
+                    "displayName": "Start Date"
+                  },
+                  {
+                    "fieldName": "End_Date",
+                    "displayName": "End Date"
+                  },
+                  {
+                    "fieldName": "Min_Price",
+                    "displayName": "All-Time Low ($)"
+                  },
+                  {
+                    "fieldName": "Max_Price",
+                    "displayName": "All-Time High ($)"
+                  },
+                  {
+                    "fieldName": "Avg_Price",
+                    "displayName": "Avg Price ($)"
+                  },
+                  {
+                    "fieldName": "Total_Volume_Billions",
+                    "displayName": "Total Volume (B)"
+                  },
+                  {
+                    "fieldName": "Avg_Daily_Return_Pct",
+                    "displayName": "Avg Return (%)"
+                  },
+                  {
+                    "fieldName": "Avg_Volatility_Pct",
+                    "displayName": "Avg Volatility (%)"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Overall Summary Statistics",
+                "showDescription": true,
+                "description": "Aggregate statistics across the entire trading history"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 6,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}

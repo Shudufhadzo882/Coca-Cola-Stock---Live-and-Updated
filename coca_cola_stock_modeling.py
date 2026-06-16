@@ -1,3 +1,7 @@
+import os
+os.environ["MLFLOW_TRACKING_URI"] = "databricks"
+os.environ["MLFLOW_REGISTRY_URI"] = "databricks-uc"
+
 import mlflow
 import mlflow.statsmodels
 import pandas as pd
@@ -10,14 +14,21 @@ from pyspark.sql import SparkSession
 # Initialize Spark
 spark = SparkSession.builder.getOrCreate()
 
-# Set Unity Catalog model registry
-mlflow.set_registry_uri("databricks-uc")
-model_name = "workspace.dev_coca_cola.coca_cola_forecasting_model"
+# Set MLflow experiment dynamically using the current user's workspace folder
+try:
+    user_name = spark.sql("SELECT current_user()").collect()[0][0]
+    experiment_path = f"/Users/{user_name}/coca_cola_stock_experiment"
+    print(f"Setting MLflow experiment to: {experiment_path}")
+    mlflow.set_experiment(experiment_path)
+except Exception as e:
+    print(f"Failed to set experiment path dynamically: {e}. Falling back to /Shared/coca_cola_stock_experiment")
+    mlflow.set_experiment("/Shared/coca_cola_stock_experiment")
 
 # Load stock metrics from Unity Catalog dev_coca_cola schema
 print("Loading cleaned stock history and metrics...")
 df_spark = spark.read.table("workspace.dev_coca_cola.stock_metrics")
 df = df_spark.toPandas()
+df.rename(columns={"Adj_Close": "Adj Close"}, inplace=True)
 
 # Format date and sort
 df['Date'] = pd.to_datetime(df['Date'])
@@ -64,11 +75,15 @@ with mlflow.start_run(run_name="ARIMA_Forecasting"):
     mlflow.log_metric("val_rmse", rmse)
     mlflow.log_metric("val_mae", mae)
     
-    # Log and register model in Unity Catalog
+    # Infer model signature
+    from mlflow.models import infer_signature
+    signature = infer_signature(train.to_frame(), predictions.to_frame())
+
+    # Log model artifact to MLflow run
     mlflow.statsmodels.log_model(
         statsmodels_model=arima_model,
         artifact_path="model",
-        registered_model_name=model_name
+        signature=signature
     )
 
 # 2. Train Holt-Winters Exponential Smoothing model
@@ -93,10 +108,15 @@ with mlflow.start_run(run_name="Holt_Winters_Forecasting"):
     mlflow.log_metric("val_rmse", rmse_hw)
     mlflow.log_metric("val_mae", mae_hw)
     
+    # Infer model signature
+    from mlflow.models import infer_signature
+    signature_hw = infer_signature(train.to_frame(), predictions_hw.to_frame())
+
     # Log model (do not register since ARIMA performs much better)
     mlflow.statsmodels.log_model(
         statsmodels_model=hw_model,
-        artifact_path="model"
+        artifact_path="model",
+        signature=signature_hw
     )
 
-print("Modeling and logging complete. Registered the best model to Unity Catalog.")
+print("Modeling and logging complete.")

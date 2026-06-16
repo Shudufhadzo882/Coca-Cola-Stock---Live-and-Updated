@@ -12,8 +12,17 @@ variables:
   info_path:
     description: "Workspace path to Coca-Cola stock info CSV"
     default: "/Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}/files/Coca-Cola_stock_info.csv"
+  warehouse_id:
+    description: "ID of the SQL warehouse for the dashboard"
+    default: "1908fc15d804f43a"
 
 resources:
+  dashboards:
+    coca_cola_stock_dashboard:
+      display_name: "Coca-Cola Stock Analytics Dashboard"
+      file_path: ./coca_cola_stock_dashboard.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+
   pipelines:
     coca_cola_stock_pipeline:
       name: coca_cola_stock_pipeline
@@ -48,7 +57,7 @@ resources:
       environments:
         - environment_key: default
           spec:
-            client: serverless
+            environment_version: "2"
 
 targets:
   dev:
