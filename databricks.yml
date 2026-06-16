@@ -5,14 +5,50 @@
 bundle:
   name: Coca Cola Stock - Live and Updated
 
+variables:
+  history_path:
+    description: "Workspace path to Coca-Cola stock history CSV"
+    default: "/Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}/files/Coca-Cola_stock_history.csv"
+  info_path:
+    description: "Workspace path to Coca-Cola stock info CSV"
+    default: "/Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}/files/Coca-Cola_stock_info.csv"
+
 resources:
+  pipelines:
+    coca_cola_stock_pipeline:
+      name: coca_cola_stock_pipeline
+      catalog: workspace
+      target: dev_coca_cola
+      serverless: true
+      libraries:
+        - file:
+            path: ./coca_cola_stock_pipeline.py
+      configuration:
+        path.history: ${var.history_path}
+        path.info: ${var.info_path}
+
   jobs:
     coca_cola_analysis_job:
       name: coca_cola_analysis_job
       tasks:
+        - task_key: run_dlt_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.coca_cola_stock_pipeline.id}
+        - task_key: run_modeling
+          depends_on:
+            - task_key: run_dlt_pipeline
+          spark_python_task:
+            python_file: ./coca_cola_stock_modeling.py
+          environment_key: default
         - task_key: run_analysis_notebook
+          depends_on:
+            - task_key: run_modeling
           notebook_task:
             notebook_path: ./coca_cola_stock_analysis.ipynb
+      environments:
+        - environment_key: default
+          spec:
+            client: serverless
 
 targets:
   dev:
@@ -20,9 +56,3 @@ targets:
     default: true
     workspace:
       host: https://dbc-4650cca9-5f73.cloud.databricks.com
-
-  ## Optionally, there could be 'staging' or 'prod' targets here.
-  #
-  # prod:
-  #   workspace:
-  #     host: https://dbc-4650cca9-5f73.cloud.databricks.com
